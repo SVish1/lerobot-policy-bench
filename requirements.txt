@@ -1,0 +1,2 @@
+lerobot[pusht,diffusion]==0.7.0
+imageio[ffmpeg]
