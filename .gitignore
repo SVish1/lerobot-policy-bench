@@ -5,3 +5,5 @@ outputs/
 wandb/
 results/**/*.mp4
 .ipynb_checkpoints/
+
+data/

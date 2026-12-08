@@ -1,2 +1,6 @@
-lerobot[pusht,diffusion]==0.7.0
+lerobot[pusht,diffusion,training]==0.7.0
 imageio[ffmpeg]
+
+# for the Panda pick task from bc-manipulation
+mujoco==3.14.0
+h5py

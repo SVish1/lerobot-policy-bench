@@ -3,6 +3,8 @@
 Examples:
     python scripts/run_eval.py --policy random --episodes 10
     python scripts/run_eval.py --policy lerobot/diffusion_pusht --episodes 50 --device cuda
+    BC_MANIP_ROOT=../bc-manipulation python scripts/run_eval.py --env panda_pick \
+        --policy outputs/act_panda/checkpoints/last/pretrained_model --name act_panda --episodes 300
 """
 
 import argparse
@@ -21,7 +23,23 @@ from bench.random_policy import RandomPolicy  # noqa: E402
 
 ENVS = {
     "pusht": dict(id="gym_pusht/PushT-v0", obs_type="pixels_agent_pos", max_episode_steps=300, fps=10),
+    # my Franka Panda pick task from bc-manipulation (needs BC_MANIP_ROOT)
+    "panda_pick": dict(max_episode_steps=300, fps=50),
 }
+
+
+def make_env(name):
+    spec = ENVS[name]
+    if name == "panda_pick":
+        from bench.panda_pick_env import PandaPickGym
+
+        return PandaPickGym(max_steps=spec["max_episode_steps"])
+    return gym.make(
+        spec["id"],
+        obs_type=spec["obs_type"],
+        render_mode="rgb_array",
+        max_episode_steps=spec["max_episode_steps"],
+    )
 
 
 def make_policy(name, env, device):
@@ -35,12 +53,7 @@ def make_policy(name, env, device):
 
 def run(args):
     spec = ENVS[args.env]
-    env = gym.make(
-        spec["id"],
-        obs_type=spec["obs_type"],
-        render_mode="rgb_array",
-        max_episode_steps=spec["max_episode_steps"],
-    )
+    env = make_env(args.env)
     policy = make_policy(args.policy, env, args.device)
 
     successes, returns, steps_used = [], [], []
@@ -84,7 +97,7 @@ def run(args):
 
     out_dir = Path(args.out) / args.env
     out_dir.mkdir(parents=True, exist_ok=True)
-    tag = args.policy.replace("/", "_")
+    tag = args.name or args.policy.replace("/", "_")
     (out_dir / f"{tag}.json").write_text(json.dumps(result, indent=2))
 
     if args.video and frames:
@@ -102,4 +115,5 @@ if __name__ == "__main__":
     p.add_argument("--device", default="cpu")
     p.add_argument("--video", action="store_true")
     p.add_argument("--out", default="results")
+    p.add_argument("--name", default="", help="file name for the results (default: from --policy)")
     run(p.parse_args())
